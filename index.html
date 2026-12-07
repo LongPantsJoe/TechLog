@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tech Log Hrs">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b2b2b">
+<title>Tech Log Hrs</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f2f2f0; --paper:#ffffff; --grey:#cfcfcb; --grey2:#e3e3df; --ink:#111; --muted:#555;
+  --line:#1a1a1a; --accent:#0a5bd3; --good:#0b7a3b; --warn:#b45309; --bad:#b91c1c;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#111; --paper:#1c1c1c; --grey:#3a3a38; --grey2:#2a2a28; --ink:#f2f2f2; --muted:#aaa;
+         --line:#888; --accent:#6aa8ff; --good:#4ade80; --warn:#fbbf24; --bad:#f87171; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 24px)}
+.wrap{max-width:640px;margin:0 auto}
+.sheet{background:var(--paper);border:2px solid var(--line)}
+.title{background:var(--grey);border-bottom:2px solid var(--line);padding:10px 12px;
+  font-weight:800;font-size:24px;letter-spacing:.5px}
+.title small{display:block;font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:1.5px solid var(--line);padding:0}
+th{background:var(--grey);font-size:11px;font-weight:800;text-transform:uppercase;padding:5px 4px;line-height:1.15}
+th.lbl{text-align:right;padding-right:8px}
+th.hdr{font-size:11px}
+td input{width:100%;border:0;background:transparent;color:var(--ink);text-align:center;
+  font:600 26px/1 "SF Mono",Menlo,Consolas,monospace;padding:10px 2px;outline:none;border-radius:0;-webkit-appearance:none}
+td input:focus{background:var(--grey2)}
+td input.err{color:var(--bad);background:rgba(185,28,28,.08)}
+td.out{text-align:center;font:700 24px/1 "SF Mono",Menlo,Consolas,monospace;padding:10px 2px}
+.colon{display:none}
+.sp{height:10px;border:0;background:var(--paper)}
+.big td.out{font-size:32px;color:var(--good);padding:14px 4px}
+.mode{display:flex;gap:6px;padding:10px;border-top:2px solid var(--line);background:var(--grey2);flex-wrap:wrap;align-items:center}
+.mode span{font-size:12px;font-weight:800;text-transform:uppercase;margin-right:4px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--paper);color:var(--ink);font-weight:700;font-size:14px;padding:8px 12px}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.msg{padding:8px 12px;font-size:13px;min-height:18px;color:var(--muted);border-top:1.5px solid var(--line)}
+.msg.warn{color:var(--warn)} .msg.bad{color:var(--bad)}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.btns button{font-size:15px;font-weight:700;padding:14px 6px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--paper);color:var(--ink)}
+.btns button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.4px;margin:18px 2px 6px;color:var(--muted)}
+.hist{background:var(--paper);border:1.5px solid var(--line)}
+.hist table th,.hist table td{font-size:13px;border-width:1px;padding:6px 4px;text-align:center}
+.hist td{font-family:"SF Mono",Menlo,Consolas,monospace}
+.empty{padding:12px;color:var(--muted);font-size:13px;text-align:center}
+.foot{font-size:11.5px;color:var(--muted);margin:14px 2px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sheet">
+    <div class="title">LOG SECTOR RECORD<small>Hours calculator · HRS:MIN · works offline</small></div>
+
+    <!-- Times block, laid out like the tech log -->
+    <table>
+      <colgroup><col style="width:22%"><col style="width:14%"><col style="width:14%"><col style="width:22%"><col style="width:14%"><col style="width:14%"></colgroup>
+      <tr>
+        <th class="hdr">UTC</th><th class="hdr">HOURS</th><th class="hdr">MINS</th>
+        <th class="hdr">UTC</th><th class="hdr">HOURS</th><th class="hdr">MINS</th>
+      </tr>
+      <tr>
+        <th class="lbl">ON<br>BLOCKS</th>
+        <td><input id="onH" inputmode="numeric" maxlength="2" placeholder="--" data-max="23" data-next="onM"></td>
+        <td><input id="onM" inputmode="numeric" maxlength="2" placeholder="--" data-max="59" data-next="ldH"></td>
+        <th class="lbl">LAND</th>
+        <td><input id="ldH" inputmode="numeric" maxlength="2" placeholder="--" data-max="23" data-next="ldM"></td>
+        <td><input id="ldM" inputmode="numeric" maxlength="2" placeholder="--" data-max="59" data-next=""></td>
+      </tr>
+      <tr>
+        <th class="lbl">OFF<br>BLOCKS</th>
+        <td><input id="offH" inputmode="numeric" maxlength="2" placeholder="--" data-max="23" data-next="offM"></td>
+        <td><input id="offM" inputmode="numeric" maxlength="2" placeholder="--" data-max="59" data-next="toH"></td>
+        <th class="lbl">TAKE OFF</th>
+        <td><input id="toH" inputmode="numeric" maxlength="2" placeholder="--" data-max="23" data-next="toM"></td>
+        <td><input id="toM" inputmode="numeric" maxlength="2" placeholder="--" data-max="59" data-next="onH"></td>
+      </tr>
+      <tr>
+        <th class="lbl">BLOCK<br>TIME</th>
+        <td class="out" id="blkH">–</td><td class="out" id="blkM">–</td>
+        <th class="lbl">SECTOR<br>TIME</th>
+        <td class="out" id="secH">–</td><td class="out" id="secM">–</td>
+      </tr>
+    </table>
+
+    <div class="mode">
+      <span>Add to log:</span>
+      <div class="seg" id="modeSeg">
+        <button data-mode="block" class="on">Block (Off→On)</button>
+        <button data-mode="flight">Sector (T/O→Land)</button>
+      </div>
+    </div>
+
+    <!-- Totals block -->
+    <table>
+      <colgroup><col style="width:46%"><col style="width:34%"><col style="width:20%"></colgroup>
+      <tr><th></th><th class="hdr">HOURS</th><th class="hdr">MINS</th></tr>
+      <tr>
+        <th class="lbl">PREVIOUS LOG HRS<br><span style="font-weight:600;text-transform:none">Brought Fwd</span></th>
+        <td><input id="prevH" inputmode="numeric" maxlength="6" placeholder="0000" data-next="prevM"></td>
+        <td><input id="prevM" inputmode="numeric" maxlength="2" placeholder="00" data-max="59" data-next="offH"></td>
+      </tr>
+      <tr>
+        <th class="lbl">+ TIME ADDED</th>
+        <td class="out" id="addH">–</td><td class="out" id="addM">–</td>
+      </tr>
+      <tr class="big">
+        <th class="lbl">CURRENT TOTAL HRS<br><span style="font-weight:600;text-transform:none">Carried Fwd</span></th>
+        <td class="out" id="totH">–</td><td class="out" id="totM">–</td>
+      </tr>
+    </table>
+    <div class="msg" id="msg">Enter Previous Log Hrs, Off Blocks and On Blocks.</div>
+  </div>
+
+  <div class="btns">
+    <button id="btnClear">Clear times</button>
+    <button id="btnReset">Reset all</button>
+    <button id="btnNext" class="primary">Next sector →</button>
+  </div>
+
+  <h2>Sectors this session</h2>
+  <div class="hist" id="hist"><div class="empty">"Next sector" logs the sector here and carries the total forward.</div></div>
+
+  <p class="foot">All sums use whole minutes, so totals into the tens of thousands of hours are exact.
+  If On Blocks/Land is earlier than Off Blocks/Take Off, the sector is treated as crossing midnight UTC (+24 h).
+  Check every result against the official tech log before you sign.</p>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var mode = 'block';
+  var history = [];
+
+  function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function load(k){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+
+  function val(id){
+    var el = $(id), s = el.value.trim();
+    el.classList.remove('err');
+    if (s === '') return null;
+    if (!/^\d+$/.test(s)) { el.classList.add('err'); return NaN; }
+    var n = parseInt(s,10), max = el.dataset.max;
+    if (max !== undefined && n > parseInt(max,10)) { el.classList.add('err'); return NaN; }
+    return n;
+  }
+  function clock(hId,mId){
+    var h = val(hId), m = val(mId);
+    if (h === null && m === null) return null;
+    if (h === null || m === null || isNaN(h) || isNaN(m)) return NaN;
+    return h*60 + m;
+  }
+  function span(a,b){                // minutes from a to b, wrapping midnight
+    if (a === null || b === null || isNaN(a) || isNaN(b)) return null;
+    var d = b - a; var wrap = false;
+    if (d < 0) { d += 1440; wrap = true; }
+    return {min:d, wrap:wrap};
+  }
+  function hm(total){ return { h: String(Math.floor(total/60)), m: String(total%60).padStart(2,'0') }; }
+  function put(hId,mId,total){
+    if (total === null || total === undefined){ $(hId).textContent='–'; $(mId).textContent='–'; return; }
+    var t = hm(total); $(hId).textContent = t.h; $(mId).textContent = t.m;
+  }
+  function fmt(total){ var t = hm(total); return t.h + ':' + t.m; }
+
+  var last = null;
+  function calc(){
+    var off = clock('offH','offM'), on = clock('onH','onM');
+    var to = clock('toH','toM'), ld = clock('ldH','ldM');
+    var blk = span(off,on), sec = span(to,ld);
+    put('blkH','blkM', blk ? blk.min : null);
+    put('secH','secM', sec ? sec.min : null);
+
+    var pH = val('prevH'), pM = val('prevM');
+    var prev = null, prevBad = false;
+    if (pH !== null || pM !== null){
+      if (isNaN(pH) || isNaN(pM)) prevBad = true;
+      else prev = (pH||0)*60 + (pM||0);
+    }
+
+    var add = mode === 'block' ? blk : sec;
+    put('addH','addM', add ? add.min : null);
+
+    var msg = $('msg'); msg.className = 'msg';
+    var errs = document.querySelectorAll('input.err').length;
+    var total = null;
+    if (errs){ msg.textContent = 'Check the red box. Hours are 00–23 and minutes are 00–59.'; msg.classList.add('bad'); }
+    else if (prev === null){ msg.textContent = 'Enter Previous Log Hrs Brought Fwd.'; }
+    else if (!add){ msg.textContent = mode==='block' ? 'Enter Off Blocks and On Blocks times (UTC).' : 'Enter Take Off and Land times (UTC).'; }
+    else {
+      total = prev + add.min;
+      var notes = [];
+      if (add.wrap) notes.push('Crossed midnight UTC (+1 day).');
+      if (add.min > 20*60) { notes.push('Over 20 hours. Check the times.'); msg.classList.add('warn'); }
+      if (blk && sec && sec.min > blk.min) { notes.push('Sector time is longer than block time. Check the times.'); msg.classList.add('warn'); }
+      msg.textContent = notes.length ? notes.join(' ') : 'Carried Fwd = ' + fmt(prev) + ' + ' + fmt(add.min) + ' = ' + fmt(total);
+    }
+    put('totH','totM', total);
+    last = (total !== null) ? {prev:prev, add:add.min, total:total, mode:mode,
+      off:fmtClock(off), on:fmtClock(on), to:fmtClock(to), ld:fmtClock(ld)} : null;
+    saveState();
+  }
+  function fmtClock(m){ if (m===null||isNaN(m)) return '—'; return String(Math.floor(m/60)).padStart(2,'0') + String(m%60).padStart(2,'0'); }
+
+  var ids = ['prevH','prevM','offH','offM','onH','onM','toH','toM','ldH','ldM'];
+  function saveState(){
+    var s = {mode:mode, history:history, f:{}};
+    ids.forEach(function(i){ s.f[i] = $(i).value; });
+    store('techlog_hrs_v1', s);
+  }
+  function restore(){
+    var s = load('techlog_hrs_v1'); if (!s) return;
+    if (s.f) ids.forEach(function(i){ if (s.f[i] != null) $(i).value = s.f[i]; });
+    if (s.history) history = s.history;
+    if (s.mode) setMode(s.mode, true);
+  }
+
+  ids.forEach(function(id){
+    var el = $(id);
+    el.addEventListener('input', function(){
+      el.value = el.value.replace(/\D/g,'');
+      if (el.maxLength === 2 && el.value.length === 2 && el.dataset.next) { var n = $(el.dataset.next); n.focus(); n.select && n.select(); }
+      calc();
+    });
+    el.addEventListener('blur', function(){
+      if (el.maxLength === 2 && el.value.length === 1) { el.value = '0' + el.value; calc(); }
+    });
+    el.addEventListener('focus', function(){ setTimeout(function(){ try{ el.select(); }catch(e){} }, 0); });
+  });
+
+  function setMode(m, silent){
+    mode = m;
+    document.querySelectorAll('#modeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.mode === m); });
+    if (!silent) calc();
+  }
+  document.querySelectorAll('#modeSeg button').forEach(function(b){
+    b.addEventListener('click', function(){ setMode(b.dataset.mode); });
+  });
+
+  function clearTimes(){ ['offH','offM','onH','onM','toH','toM','ldH','ldM'].forEach(function(i){ $(i).value=''; }); calc(); }
+  $('btnClear').addEventListener('click', clearTimes);
+  $('btnReset').addEventListener('click', function(){
+    if (!confirmReset()) return;
+    ids.forEach(function(i){ $(i).value=''; }); history = []; renderHist(); calc();
+  });
+  var armed = false, armTimer;
+  function confirmReset(){   // tap twice to reset (avoids blocking dialogs)
+    var b = $('btnReset');
+    if (armed){ armed=false; clearTimeout(armTimer); b.textContent='Reset all'; return true; }
+    armed = true; b.textContent = 'Tap again'; armTimer = setTimeout(function(){ armed=false; b.textContent='Reset all'; }, 2500);
+    return false;
+  }
+  $('btnNext').addEventListener('click', function(){
+    if (!last){ $('msg').textContent = 'Complete this sector first.'; $('msg').className='msg warn'; return; }
+    history.push(last);
+    var t = hm(last.total);
+    $('prevH').value = t.h; $('prevM').value = t.m;
+    clearTimes(); renderHist();
+    $('offH').focus();
+  });
+
+  function renderHist(){
+    var h = $('hist');
+    if (!history.length){ h.innerHTML = '<div class="empty">"Next sector" logs the sector here and carries the total forward.</div>'; saveState(); return; }
+    var rows = history.map(function(r,i){
+      var a = r.mode==='block' ? (r.off+'–'+r.on) : (r.to+'–'+r.ld);
+      return '<tr><td>'+(i+1)+'</td><td>'+a+(r.mode==='flight'?' T/O':'')+'</td><td>'+fmt(r.prev)+'</td><td>+'+fmt(r.add)+'</td><td><b>'+fmt(r.total)+'</b></td></tr>';
+    }).join('');
+    h.innerHTML = '<table><tr><th>#</th><th>UTC</th><th>Bt Fwd</th><th>Added</th><th>Cd Fwd</th></tr>'+rows+'</table>' +
+      '<div style="padding:8px;text-align:center"><button id="undo" style="font-weight:700;padding:8px 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)">Undo last sector</button></div>';
+    $('undo').addEventListener('click', function(){
+      var r = history.pop(); var t = hm(r.prev);
+      $('prevH').value = t.h; $('prevM').value = t.m; renderHist(); calc();
+    });
+    saveState();
+  }
+
+  restore(); renderHist(); calc();
+})();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+</script>
+</body>
+</html>
